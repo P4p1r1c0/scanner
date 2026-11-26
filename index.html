@@ -229,6 +229,14 @@ main{max-width:860px;margin:0 auto;padding:8px max(18px,env(safe-area-inset-righ
 .btn.danger{color:var(--danger);border-color:var(--danger)}
 .btn.danger.armed{background:var(--danger);color:#fff}
 .libempty{color:var(--muted);margin:0}
+.libsearch{position:relative;display:flex;align-items:center;margin:4px 0 10px}
+.libsearch svg{position:absolute;inset-inline-start:12px;width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:2.2;stroke-linecap:round;pointer-events:none}
+.libsearch input{flex:1;min-width:0;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:600 16px/1 "Assistant",sans-serif;padding:0 44px;-webkit-appearance:none;appearance:none}
+.libsearch input:focus{outline:none;border-color:var(--ink);background:var(--sheet)}
+.libsearch input::-webkit-search-cancel-button,.libsearch input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+.libsearch button{position:absolute;inset-inline-end:4px;width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:24px;line-height:1;padding:0}
+.lib mark{background:color-mix(in srgb,var(--mark) 55%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.lib li.nomatch{display:none!important}
 
 .toast{position:fixed;left:50%;bottom:calc(130px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;width:max-content;max-width:90vw;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
 .cam-open .toast{background:#fff;color:#111;bottom:calc(170px + env(safe-area-inset-bottom,0px))}
@@ -446,6 +454,7 @@ main{padding-bottom:150px}
   <div class="tools">
     <div class="chips" role="group" aria-label="מסנן">
       <button class="chip" data-f="color">מקור</button>
+      <button class="chip" data-f="magic">משופר</button>
       <button class="chip" data-f="bw">שחור־לבן</button>
     </div>
     <button class="applyall" id="applyAll" hidden>החל את המסנן על כל העמודים</button>
@@ -466,8 +475,9 @@ main{padding-bottom:150px}
     <div class="namefield"><input id="saveName" autocomplete="off" enterkeyhint="done"><span id="saveExt">.pdf</span></div>
     <div class="fmtwrap" id="styleWrap" hidden>
       <span class="lbl">צבע</span>
-      <div class="fseg" id="styleSeg" role="group" aria-label="צבע" style="grid-template-columns:repeat(2,1fr)">
+      <div class="fseg" id="styleSeg" role="group" aria-label="צבע" style="grid-template-columns:repeat(3,1fr)">
         <button type="button" data-st="color">מקור</button>
+        <button type="button" data-st="magic">משופר</button>
         <button type="button" data-st="bw">שחור־לבן</button>
       </div>
     </div>
@@ -501,10 +511,16 @@ main{padding-bottom:150px}
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="libTitle"><span class="grab" aria-hidden="true"></span>
     <div class="libhead"><h2 id="libTitle">המסמכים שלי</h2><button type="button" class="linkbtn" id="libAll" hidden>בחר הכל</button></div>
     <div class="dbxbox" id="dbxBox"></div>
+    <div class="libsearch" id="libSearch" role="search" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      <label class="sr" for="libQ">חיפוש מסמך</label>
+      <input id="libQ" type="search" placeholder="חיפוש לפי שם או תאריך" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <button type="button" id="libQx" aria-label="נקה חיפוש" hidden>×</button>
+    </div>
     <ul class="lib" id="libList"></ul>
     <div class="cleanrow" id="cleanRow"><label class="check"><input type="checkbox" id="cleanChk"> פינוי מקום אוטומטי</label>מסמך שלא נפתח ולא שונה חודשיים נמחק מהטלפון. 10 ימים לפני כן יופיע לידו ״יימחק בעוד…״, כדי שתספיק להוריד אותו.</div>
     <div class="row2" id="libMain"><button type="button" class="btn" id="libClose">סגור</button><button type="button" class="btn primary" id="libNew">מסמך חדש</button></div>
-    <p class="hint" id="verLine" style="text-align:center;font-size:13px;margin-top:10px">גרסה 18 · נשמר ב־Dropbox בתיקייה ״תמונות״</p>
+    <p class="hint" id="verLine" style="text-align:center;font-size:13px;margin-top:10px">גרסה 20 · נשמר ב־Dropbox בתיקייה ״תמונות״</p>
     <div class="selbar" id="selBar" hidden>
       <div class="selinfo"><span id="selCount">נבחרו 0</span><button type="button" class="linkbtn" id="selClear">בטל בחירה</button></div>
       <label class="check" style="margin-top:6px"><input type="checkbox" id="selZip"> בהורדה: ZIP אחד</label>
@@ -519,10 +535,11 @@ main{padding-bottom:150px}
 (function(){
 const $=s=>document.querySelector(s);
 const PRESETS={
-  eco:{long:1754,q:0.6,note:'150 DPI. מספיק לקריאה, לשליחה במייל ובוואטסאפ.'},
-  std:{long:2339,q:0.7,note:'200 DPI. האיזון המומלץ בין חדות לגודל.'},
-  high:{long:3508,q:0.8,note:'300 DPI. להדפסה ולשרטוטים עם פרטים קטנים.'}
+  eco:{long:1754,bw:2339,q:0.6,note:'150 DPI. מספיק לקריאה, לשליחה במייל ובוואטסאפ.'},
+  std:{long:2339,bw:2924,q:0.7,note:'200 DPI. האיזון המומלץ בין חדות לגודל.'},
+  high:{long:3508,bw:3508,q:0.8,note:'300 DPI. להדפסה ולשרטוטים עם פרטים קטנים.'}
 };
+const MAXSRC=3600; /* longest side kept from a capture: enough for a true 300 DPI page */
 const S={pages:[],preset:'std',editing:null,draft:null,mode:'batch',retake:null,docId:Date.now()};
 let uid=0, srcCache={id:null,cv:null}, docs=[];
 
@@ -533,7 +550,8 @@ const tick=()=>new Promise(r=>setTimeout(r,20));
 function fmt(b){const kb=b/1024;return kb<1000?Math.max(1,Math.round(kb))+' ק״ב':(kb/1024).toFixed(1)+' מ״ב';}
 function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 let tt;function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2600);}
-function defFilter(){return ls.get('scan-filter')==='bw'?'bw':'color';}
+const FILTERS=['color','magic','bw'],FNAME={color:'מקור',magic:'משופר',bw:'שחור־לבן'};
+function defFilter(){const f=ls.get('scan-filter');return FILTERS.includes(f)?f:'color';}
 const toBlob=(cv,q)=>new Promise(r=>cv.toBlob(r,'image/jpeg',q));
 const ls={get(k){try{return localStorage.getItem(k);}catch(_){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(_){}},del(k){try{localStorage.removeItem(k);}catch(_){}}};
 
@@ -556,7 +574,7 @@ function saveDoc(){if(restoring)return;
 async function putSrc(pg){try{await IDB.set('s:'+pg.id,await pg.srcBlob.arrayBuffer());}catch(_){}}
 async function savePage(pg){if(!S.pages.includes(pg))return;
   try{const out=pg.blob&&!pg.dirty?await pg.blob.arrayBuffer():null;
-    await IDB.set('p:'+pg.id,{id:pg.id,sw:pg.sw,sh:pg.sh,corners:pg.corners,rot:pg.rot,filter:pg.filter,out,w:pg.w,h:pg.h,sv:pg.sv||0});}catch(_){}
+    await IDB.set('p:'+pg.id,{id:pg.id,sw:pg.sw,sh:pg.sh,corners:pg.corners,rot:pg.rot,filter:pg.filter,out,bw:out&&pg.bw||null,w:pg.w,h:pg.h,sv:pg.sv||0});}catch(_){}
   scheduleSync();}
 function dropPage(id){IDB.del('p:'+id);IDB.del('s:'+id);}
 function clearPages(){S.pages.forEach(p=>p.url&&URL.revokeObjectURL(p.url));S.pages=[];srcCache={id:null,cv:null};}
@@ -565,7 +583,7 @@ async function loadDoc(d){
   freezeCur();restoring=true;clearPages();S.docId=d.id;$('#docName').value=d.name||today();if(PRESETS[d.preset])S.preset=d.preset;
   for(const id of d.ids||[]){const m=await IDB.get('p:'+id),s=await IDB.get('s:'+id);if(!m||!s)continue;
     const pg={id:m.id,sv:m.sv||0,sw:m.sw,sh:m.sh,corners:m.corners,rot:m.rot||0,filter:m.filter||'magic',srcBlob:new Blob([s],{type:'image/jpeg'}),dirty:!m.out,w:m.w,h:m.h};
-    if(m.out){pg.blob=new Blob([m.out],{type:'image/jpeg'});pg.url=URL.createObjectURL(pg.blob);}
+    if(m.out){pg.blob=new Blob([m.out],{type:'image/jpeg'});pg.url=URL.createObjectURL(pg.blob);pg.bw=m.bw||null;}
     S.pages.push(pg);uid=Math.max(uid,id);}
   restoring=false;IDB.set('cur',S.docId);renderHome();processAllDirty();}
 function newDoc(){freezeCur();clearPages();S.docId=Date.now();$('#docName').value=today();docs=docs.filter(d=>d.ids.length);saveDoc();renderHome();}
@@ -612,7 +630,7 @@ async function pageFromCanvas(cv,corners){
     corners:corners||detectCorners(cv)||fullCorners(cv,0.04)};
   srcCache={id:pg.id,cv};S.pages.push(pg);
   await putSrc(pg);await savePage(pg);saveDoc();renderHome();return pg;}
-async function addFromFile(file){return pageFromCanvas(await loadToCanvas(file,3000));}
+async function addFromFile(file){return pageFromCanvas(await loadToCanvas(file,MAXSRC));}
 async function replaceSrc(pg,cv,corners){
   pg.srcBlob=await toBlob(cv,0.92);pg.sw=cv.width;pg.sh=cv.height;pg.rot=0;pg.dirty=true;pg.sv=Date.now();
   pg.corners=corners||detectCorners(cv)||fullCorners(cv,0.04);srcCache={id:pg.id,cv};
@@ -661,6 +679,8 @@ function warp(src,q,long){
   const D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const w=Math.max(D(q[0],q[1]),D(q[3],q[2])),h=Math.max(D(q[0],q[3]),D(q[1],q[2]));
   const s=Math.min(long/Math.max(w,h),1.6),W=Math.max(16,Math.round(w*s)),H=Math.max(16,Math.round(h*s));
+  if(s<0.67){const pf=Math.min(1,s*1.5),sm=scaleTo(src,pf),kx=sm.width/src.width,ky=sm.height/src.height;
+    q=q.map(p=>({x:p.x*kx,y:p.y*ky}));src=sm;}
   const [a,b,c,d,e,f,g,k]=homography([{x:0,y:0},{x:W,y:0},{x:W,y:H},{x:0,y:H}],q);
   const sw=src.width,sh=src.height,sd=src.getContext('2d').getImageData(0,0,sw,sh).data;
   const out=mk(W,H),ox=out.getContext('2d'),od=ox.createImageData(W,H),o=od.data,mx=sw-1.001,my=sh-1.001;
@@ -686,26 +706,66 @@ function boxPass(src,w,h,r,useMax){const out=new Float32Array(src.length);
         if(useMax){if(v>acc)acc=v;}else{acc+=v;n++;}}}
     out[(y*w+x)*4+ch]=useMax?acc:acc/n;out[(y*w+x)*4+3]=255;}
   return out;}
-function applyFilter(cv,mode){
-  if(mode==='color')return cv;
-  const W=cv.width,H=cv.height,ctx=cv.getContext('2d'),img=ctx.getImageData(0,0,W,H),p=img.data;
-  const sw=Math.max(6,Math.round(W/22)),sh=Math.max(6,Math.round(H/22)),t=mk(sw,sh),tx=t.getContext('2d');
-  tx.imageSmoothingQuality='high';tx.drawImage(cv,0,0,sw,sh);
-  const sm=tx.getImageData(0,0,sw,sh);let f=boxPass(sm.data,sw,sh,2,true);f=boxPass(f,sw,sh,2,false);f=boxPass(f,sw,sh,1,false);
-  for(let i=0;i<f.length;i++)sm.data[i]=f[i];tx.putImageData(sm,0,0);
-  const big=mk(W,H),bx=big.getContext('2d');bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(t,0,0,W,H);
-  const bg=bx.getImageData(0,0,W,H).data;
-  const lut=new Uint8ClampedArray(1025);
-  for(let i=0;i<=1024;i++){const v=i/1024;
-    lut[i]=mode==='bw'?Math.max(0,Math.min(255,((v-.66)*9+.5)*255)):255*Math.pow(v,1.75);}
-  for(let i=0;i<p.length;i+=4){
-    let r=p[i]/Math.max(bg[i],24),g=p[i+1]/Math.max(bg[i+1],24),b=p[i+2]/Math.max(bg[i+2],24);
-    if(r>1)r=1;if(g>1)g=1;if(b>1)b=1;
-    if(mode==='magic'){const L=.299*r+.587*g+.114*b;r=L+(r-L)*1.3;g=L+(g-L)*1.3;b=L+(b-L)*1.3;
+const canFlate=typeof CompressionStream==='function';
+async function deflate(u8){const cs=new CompressionStream('deflate'),w=cs.writable.getWriter();w.write(u8);w.close();
+  return new Uint8Array(await new Response(cs.readable).arrayBuffer());}
+/* high quality shrink: halve in steps so nothing is skipped over */
+function scaleTo(cv,s){const o=mk(Math.max(1,Math.round(cv.width*s)),Math.max(1,Math.round(cv.height*s)));let c=cv;
+  while(c.width>o.width*2){const h=mk(Math.round(c.width/2),Math.round(c.height/2)),hx=h.getContext('2d');hx.imageSmoothingQuality='high';hx.drawImage(c,0,0,h.width,h.height);c=h;}
+  const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,o.width,o.height);return o;}
+/* color: light sharpening only. magic: even lighting, clean white paper. bw: crisp black on white.
+   with wantBits, bw also returns a packed 1-bit image (PNG scanlines) for the PDF. */
+function applyFilter(cv,mode,wantBits){
+  const W=cv.width,H=cv.height,N=W*H,ctx=cv.getContext('2d'),img=ctx.getImageData(0,0,W,H),p=img.data;
+  const L=new Uint8Array(N),flat=mode==='bw'||mode==='gray';
+  if(mode==='color'){for(let i=0,j=0;j<N;i+=4,j++)L[j]=(p[i]*77+p[i+1]*150+p[i+2]*29)>>8;}
+  else{
+    const sw=Math.max(6,Math.round(W/22)),sh=Math.max(6,Math.round(H/22)),t=mk(sw,sh),tx=t.getContext('2d');
+    tx.imageSmoothingQuality='high';tx.drawImage(cv,0,0,sw,sh);
+    const sm=tx.getImageData(0,0,sw,sh);let f=boxPass(sm.data,sw,sh,2,true);f=boxPass(f,sw,sh,2,false);f=boxPass(f,sw,sh,1,false);
+    for(let i=0;i<f.length;i++)sm.data[i]=f[i];tx.putImageData(sm,0,0);
+    const big=mk(W,H),bx=big.getContext('2d');bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(t,0,0,W,H);
+    const bg=bx.getImageData(0,0,W,H).data;
+    const lut=new Uint8ClampedArray(1025);
+    for(let i=0;i<=1024;i++){const v=i/1024;lut[i]=v>=0.87?255:255*Math.pow(v/0.87,1.6);}
+    for(let i=0,j=0;j<N;i+=4,j++){
+      let r=p[i]/Math.max(bg[i],24),g=p[i+1]/Math.max(bg[i+1],24),b=p[i+2]/Math.max(bg[i+2],24);
+      if(r>1)r=1;if(g>1)g=1;if(b>1)b=1;
+      if(flat){L[j]=(.299*r+.587*g+.114*b)*255+.5;continue;}
+      const Y=.299*r+.587*g+.114*b;r=Y+(r-Y)*1.3;g=Y+(g-Y)*1.3;b=Y+(b-Y)*1.3;
       r=r<0?0:r>1?1:r;g=g<0?0:g>1?1:g;b=b<0?0:b>1?1:b;
-      p[i]=lut[(r*1024)|0];p[i+1]=lut[(g*1024)|0];p[i+2]=lut[(b*1024)|0];}
-    else{const L=lut[((.299*r+.587*g+.114*b)*1024)|0];p[i]=p[i+1]=p[i+2]=L;}}
-  ctx.putImageData(img,0,0);return cv;}
+      const R=lut[(r*1024)|0],G=lut[(g*1024)|0],B=lut[(b*1024)|0];p[i]=R;p[i+1]=G;p[i+2]=B;L[j]=(R*77+G*150+B*29)>>8;}}
+  /* unsharp mask on brightness: 3x3 blur, add back the difference */
+  const T=new Uint16Array(N);
+  for(let y=0;y<H;y++){const r=y*W;T[r]=3*L[r]+L[r+1];T[r+W-1]=3*L[r+W-1]+L[r+W-2];
+    for(let x=1;x<W-1;x++)T[r+x]=L[r+x-1]+2*L[r+x]+L[r+x+1];}
+  const glut=new Uint8ClampedArray(256);let bit=null;
+  if(flat)for(let v=0;v<256;v++)glut[v]=mode==='bw'?((v/255-.66)*9+.5)*255:255*Math.pow(v/255,1.75);
+  if(mode==='bw'&&wantBits)bit=new Uint8Array(N);
+  const amt=flat?1.0:0.7,TH=176;
+  for(let y=0;y<H;y++){const r=y*W,u=(y>0?y-1:y)*W,d=(y<H-1?y+1:y)*W;
+    for(let x=0;x<W;x++){const j=r+x,df=L[j]-(T[u+x]+2*T[j]+T[d+x])/16;
+      if(flat){let v=L[j]+df*amt;v=v<0?0:v>255?255:v|0;const i=j*4,o=glut[v];p[i]=p[i+1]=p[i+2]=o;if(bit)bit[j]=v>TH?1:0;}
+      else if(df>3||df<-3){const i=j*4,k=(df>0?df-3:df+3)*amt;p[i]+=k;p[i+1]+=k;p[i+2]+=k;}}}
+  ctx.putImageData(img,0,0);
+  if(!bit)return null;
+  /* drop lone specks, then pack 8 pixels per byte, each row led by a PNG filter byte */
+  for(let y=1;y<H-1;y++){const r=y*W;for(let x=1;x<W-1;x++){const j=r+x;
+    if(!bit[j]&&bit[j-1]&&bit[j+1]&&bit[j-W]&&bit[j+W]&&bit[j-W-1]&&bit[j-W+1]&&bit[j+W-1]&&bit[j+W+1])bit[j]=1;}}
+  const st=1+((W+7)>>3),out=new Uint8Array(st*H);
+  for(let y=0;y<H;y++){const r=y*W;let o=y*st+1;
+    for(let x=0;x<W;x+=8){let v=0;for(let k=0;k<8;k++)v=(v<<1)|(x+k<W?bit[r+x+k]:1);out[o++]=v;}}
+  return out;}
+/* one finished page: a JPEG to show and share, plus for black-and-white a 1-bit image that makes the PDF tiny and sharp */
+async function renderPage(src,corners,rot,filter,preset){
+  const P=PRESETS[preset]||PRESETS.std,one=filter==='bw'&&canFlate;
+  let cv=rotate(warp(src,corners,one?P.bw:P.long),rot),bw=null;
+  const rows=applyFilter(cv,filter,one);
+  if(rows){try{bw={d:await deflate(rows),w:cv.width,h:cv.height};}catch(_){bw=null;}
+    const k=P.long/Math.max(cv.width,cv.height);if(k<0.95)cv=scaleTo(cv,k);}
+  return{blob:await toBlob(cv,filter==='bw'?P.q-0.1:P.q),w:cv.width,h:cv.height,bw};}
+/* bytes this page adds to the saved file */
+function pgBytes(p){return p.bw&&ls.get('scan-fmt')!=='jpgs'?p.bw.d.length:p.blob.size;}
 
 /* ---------- processing (one at a time) ---------- */
 let queue=Promise.resolve();
@@ -713,10 +773,8 @@ function refreshAll(){renderHome();if(!$('#camScreen').hidden)renderCamUI();}
 async function doProcess(pg){
   if(!S.pages.includes(pg)||!pg.dirty)return;
   pg.busy=true;refreshAll();await tick();
-  try{const P=PRESETS[S.preset],src=await getSrc(pg);
-    let cv=warp(src,pg.corners,P.long);cv=rotate(cv,pg.rot);cv=applyFilter(cv,pg.filter);
-    const blob=await toBlob(cv,pg.filter==='bw'?P.q-0.1:P.q);
-    if(pg.url)URL.revokeObjectURL(pg.url);pg.blob=blob;pg.url=URL.createObjectURL(blob);pg.w=cv.width;pg.h=cv.height;pg.dirty=false;
+  try{const src=await getSrc(pg),o=await renderPage(src,pg.corners,pg.rot,pg.filter,S.preset);
+    if(pg.url)URL.revokeObjectURL(pg.url);pg.blob=o.blob;pg.url=URL.createObjectURL(o.blob);pg.w=o.w;pg.h=o.h;pg.bw=o.bw;pg.dirty=false;
     savePage(pg);if(pg===S.pages[0])saveDoc();scheduleSync(4000);
   }catch(e){toast('העיבוד נכשל. נסה לצלם שוב.');}
   pg.busy=false;refreshAll();}
@@ -735,15 +793,19 @@ async function openCam(){
   try{
     /* 4:3 like the phone's own camera; 16:9 crops the sensor and looks zoomed in */
     const want={width:{ideal:4032},height:{ideal:3024},aspectRatio:{ideal:4/3}};
-    const dev=ls.get('scan-lens');
+    const dev=cam.lensPick&&cam.lensPick!=='auto'?cam.lensPick:null;
     try{cam.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:dev?{...want,deviceId:{exact:dev}}:{...want,facingMode:{ideal:'environment'}}});}
-    catch(e1){if(e1&&e1.name==='NotAllowedError')throw e1;ls.del('scan-lens');
+    catch(e1){if(e1&&e1.name==='NotAllowedError')throw e1;cam.lensPick='auto';
       cam.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{...want,facingMode:{ideal:'environment'}}});}
   }catch(e){
     camFail(e&&e.name==='NotAllowedError'?'אין הרשאה למצלמה. אשר גישה למצלמה בהגדרות האתר (סמל המנעול ליד הכתובת), או צלם עם מצלמת הטלפון.':'המצלמה לא נפתחה. אפשר לצלם עם מצלמת הטלפון.');return;}
   if($('#camScreen').hidden){stopStream();return;}
   const v=$('#camVideo');v.srcObject=cam.stream;try{await v.play();}catch(_){}
   cam.track=cam.stream.getVideoTracks()[0];cam.torch=false;
+  /* always start on the main 1× lens: some phones hand over the 0.5× wide lens by default */
+  if(!cam.lensPick){const main=await mainLens();cam.lensPick=main||'auto';
+    const cur=cam.track.getSettings?cam.track.getSettings().deviceId:'';
+    if(main&&cur&&main!==cur&&!$('#camScreen').hidden){stopStream();return openCam();}}
   setupZoom();setupLens();
   try{const caps=cam.track.getCapabilities?cam.track.getCapabilities():{};$('#camTorch').hidden=!caps.torch;
     if(caps.focusMode&&caps.focusMode.includes('continuous'))cam.track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});}catch(_){}
@@ -754,7 +816,7 @@ async function openCam(){
 function setupZoom(){const row=$('#zoomRow');row.hidden=true;row.innerHTML='';cam.zoom=null;
   let caps={};try{caps=cam.track.getCapabilities?cam.track.getCapabilities():{};}catch(_){}
   if(!caps.zoom||!(caps.zoom.max>caps.zoom.min))return;
-  cam.zoomCaps=caps.zoom;setZoom(caps.zoom.min);
+  cam.zoomCaps=caps.zoom;setZoom(caps.zoom.min<=1&&caps.zoom.max>=1?1:caps.zoom.min);
   const stops=[...new Set([caps.zoom.min,1,2,5].filter(z=>z>=caps.zoom.min&&z<=caps.zoom.max).map(z=>Math.round(z*10)/10))].slice(0,4);
   if(stops.length<2)return;
   stops.forEach(z=>{const b=document.createElement('button');b.type='button';b.dataset.z=z;b.textContent=(z<1?z.toFixed(1).replace(/^0/,''):z)+'×';row.appendChild(b);});
@@ -769,6 +831,16 @@ $('#zoomRow').addEventListener('click',e=>{const b=e.target.closest('[data-z]');
   v.addEventListener('touchmove',e=>{if(e.touches.length===2&&d0){e.preventDefault();setZoom(z0*dist(e.touches)/d0);}},{passive:false});
   v.addEventListener('touchend',()=>{d0=0;});})();
 /* lens: some phones expose the wide lens as a separate back camera */
+/* the main back lens: iPhone "Back Camera", Android the lowest "camera2 N, facing back" */
+const NOT_MAIN=/ultra|wide|tele|dual|triple|macro|depth|רחב|טלפוטו|כפול|משולש|מאקרו/i;
+function pickMain(list){
+  const back=list.filter(d=>d.kind==='videoinput'&&d.label&&!/front|user|facing front|קדמי|קדמית/i.test(d.label));
+  const exact=back.find(d=>/^back camera$|^מצלמה אחורית$/i.test(d.label.trim()));if(exact)return exact.deviceId;
+  const c2=back.map(d=>({d,n:(d.label.match(/camera2 (\d+)/i)||[])[1]})).filter(x=>x.n!==undefined&&!NOT_MAIN.test(x.d.label)).sort((a,b)=>a.n-b.n);
+  if(c2.length)return c2[0].d.deviceId;
+  const plain=back.filter(d=>!NOT_MAIN.test(d.label));
+  return plain.length===1?plain[0].deviceId:null;}
+async function mainLens(){try{return pickMain(await navigator.mediaDevices.enumerateDevices());}catch(_){return null;}}
 async function setupLens(){const b=$('#camLens');b.hidden=true;cam.lenses=[];
   try{const all=await navigator.mediaDevices.enumerateDevices();
     cam.lenses=all.filter(d=>d.kind==='videoinput'&&d.label&&!/front|user|facing front|קדמי/i.test(d.label));
@@ -787,12 +859,12 @@ function lensName(l){l=l||'';
 $('#camLens').onclick=()=>{if(!cam.lenses||cam.lenses.length<2||!cam.track)return;
   const cur=cam.track.getSettings?cam.track.getSettings().deviceId:'';
   const i=cam.lenses.findIndex(d=>d.deviceId===cur),next=cam.lenses[(i+1)%cam.lenses.length];
-  ls.set('scan-lens',next.deviceId);stopStream();openCam();
+  cam.lensPick=next.deviceId;stopStream();openCam();
   toast('עדשה: '+lensName(next.label),1800);};
 function camFail(msg){$('#camErr').hidden=false;$('#camErrText').textContent=msg;camHint('');}
 function stopStream(){cancelAnimationFrame(cam.raf);if(cam.stream)cam.stream.getTracks().forEach(t=>t.stop());cam.stream=null;cam.track=null;
   try{cam.wake&&cam.wake.release();}catch(_){}cam.wake=null;$('#camVideo').srcObject=null;}
-function closeCam(){stopStream();$('#camScreen').hidden=true;document.body.classList.remove('cam-open');renderHome();}
+function closeCam(){stopStream();cam.lensPick=null;$('#camScreen').hidden=true;document.body.classList.remove('cam-open');renderHome();}
 document.addEventListener('visibilitychange',()=>{
   if($('#camScreen').hidden)return;
   if(document.visibilityState==='hidden')stopStream();else if(!cam.stream)openCam();});
@@ -825,6 +897,35 @@ function drawOverlay(v){
   x.fillStyle=ready?'rgba(255,210,63,.28)':'rgba(255,210,63,.14)';x.fill();
   x.lineWidth=3;x.strokeStyle='#FFD23F';x.stroke();
   x.fillStyle='#FFD23F';q.forEach(p=>{x.beginPath();x.arc(p.x,p.y,6,0,Math.PI*2);x.fill();});}
+/* focus measure of the middle of a frame (higher is sharper) */
+function focusOf(src,w,h){const n=384,c=cam.fc||(cam.fc=mk(n,n)),x=c.getContext('2d',{willReadFrequently:true});
+  const k=Math.min(w,h)*0.6;x.drawImage(src,(w-k)/2,(h-k)/2,k,k,0,0,n,n);
+  const d=x.getImageData(0,0,n,n).data;let e=0,pv=0;
+  for(let y=0;y<n;y+=2){pv=d[y*n*4+1];for(let i=1;i<n;i++){const g=d[(y*n+i)*4+1],df=g-pv;e+=df*df;pv=g;}}
+  return e;}
+async function bestFrame(v){
+  const vw=v.videoWidth,vh=v.videoHeight,s=Math.min(1,MAXSRC/Math.max(vw,vh)),W=Math.round(vw*s),H=Math.round(vh*s);
+  let best=null,bs=-1,spare=null;
+  for(let i=0;i<3;i++){
+    if(i)await new Promise(r=>setTimeout(r,70));
+    const c=spare||mk(W,H);spare=null;c.getContext('2d').drawImage(v,0,0,W,H);
+    let f=0;try{f=focusOf(c,W,H);}catch(_){}
+    if(f>bs){spare=best;best=c;bs=f;}else spare=c;}
+  return best;}
+const BLUR_TH=0.36;
+/* low when edges are smeared over many pixels: looks at how steep the strongest edges are, at page scale */
+function blurScore(cv){
+  try{const s=Math.min(1,1400/Math.max(cv.width,cv.height)),w=Math.round(cv.width*s),h=Math.round(cv.height*s);
+    const c=mk(w,h),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(cv,0,0,w,h);
+    const d=x.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);for(let i=0;i<w*h;i++)g[i]=d[i*4+1];
+    const R=5,dir=(step,len,lines,off)=>{const hist=new Uint32Array(41);let n=0;
+      for(let l=2;l<lines-2;l+=3){for(let a=R;a<len-R-1;a+=2){let mn=255,mx=0,md=0;
+        for(let k=-R;k<=R;k++){const i=off(l,a+k),v=g[i],df=Math.abs(g[i+step]-v);if(v<mn)mn=v;if(v>mx)mx=v;if(df>md)md=df;}
+        const rg=mx-mn;if(rg<60)continue;hist[Math.min(40,(md/rg*40)|0)]++;n++;}}
+      if(n<400)return 1;let acc=0;for(let b=40;b>=0;b--){acc+=hist[b];if(acc>=n*0.2)return b/40;}return 0;};
+    const hz=dir(1,w,h,(l,a)=>l*w+a),vt=dir(w,h,w,(l,a)=>a*w+l);
+    return Math.min(hz,vt);}catch(_){return 1;}}
+function isBlurry(cv){return blurScore(cv)<BLUR_TH;}
 async function shoot(){
   if(cam.busy||!cam.stream)return;
   const v=$('#camVideo'),vw=v.videoWidth,vh=v.videoHeight;if(!vw)return;
@@ -833,20 +934,25 @@ async function shoot(){
   try{navigator.vibrate&&navigator.vibrate(25);}catch(_){}
   camHint('שומר…');
   try{
-    const s=Math.min(1,3000/Math.max(vw,vh));let cv=mk(Math.round(vw*s),Math.round(vh*s));
-    cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
-    if(Math.max(vw,vh)<1900&&'ImageCapture' in window&&cam.track){
-      try{const b=await Promise.race([new ImageCapture(cam.track).takePhoto(),new Promise((_,r)=>setTimeout(r,3500))]);cv=await loadToCanvas(b,3000);}catch(_){}}
+    /* the sharpest of three quick frames; if the preview is small, also ask the camera for a full-resolution photo */
+    let cv=await bestFrame(v);
+    if(Math.max(vw,vh)<2800&&cam.still!==false&&'ImageCapture' in window&&cam.track){
+      try{const b=await Promise.race([new ImageCapture(cam.track).takePhoto(),new Promise((_,r)=>setTimeout(r,3500))]);
+        const hi=await loadToCanvas(b,MAXSRC);cam.stillBad=0;
+        if(Math.max(hi.width,hi.height)>Math.max(cv.width,cv.height)*1.15)cv=hi;else cam.still=false;}
+      catch(_){if((cam.stillBad=(cam.stillBad||0)+1)>=2)cam.still=false;}}
+    const blurry=isBlurry(cv);
     const corners=cam.crop?(detectCorners(cv)||fullCorners(cv,0.04)):fullCorners(cv,0);
     if(S.retake){const pg=S.retake;S.retake=null;await replaceSrc(pg,cv,corners);cam.busy=false;closeCam();openCrop(pg);return;}
     const pg=await pageFromCanvas(cv,corners);
+    if(blurry)toast('התמונה יצאה מטושטשת. כדאי לצלם את העמוד שוב.',3800);
     if(S.mode==='batch'){processPage(pg);cam.busy=false;renderCamUI();updateHint();}
     else{cam.busy=false;closeCam();pg.isNew=true;openCrop(pg);}
   }catch(e){cam.busy=false;toast('הצילום נכשל. נסה שוב.');}}
 function renderCamUI(){
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
   $('#camCrop').setAttribute('aria-pressed',cam.crop);
-  $('#camFilter').textContent=defFilter()==='bw'?'שחור־לבן':'מקור';$('#camFilter').setAttribute('aria-pressed',defFilter()==='bw');
+  $('#camFilter').textContent=FNAME[defFilter()];$('#camFilter').setAttribute('aria-pressed',defFilter()!=='color');
   $('#camCrop').textContent=cam.crop?'חיתוך אוטומטי':'בלי חיתוך';
   $('#camTorch').setAttribute('aria-pressed',cam.torch);
   const N=S.pages.length,last=S.pages[N-1],st=$('#camStack');
@@ -859,8 +965,8 @@ $('#camClose').onclick=()=>{S.retake=null;closeCam();};
 $('#camDone').onclick=()=>{const r=S.retake;S.retake=null;closeCam();scheduleSync(800);if(r){openEdit(r);return;}
   if(S.pages.length)openSaveAs(fname(),{formats:true});};
 $('#camStack').onclick=()=>$('#camDone').click();
-$('#camFilter').onclick=()=>{ls.set('scan-filter',defFilter()==='bw'?'color':'bw');renderCamUI();
-  toast(defFilter()==='bw'?'העמודים הבאים יישמרו בשחור־לבן':'העמודים הבאים יישמרו כמו המקור');};
+$('#camFilter').onclick=()=>{ls.set('scan-filter',FILTERS[(FILTERS.indexOf(defFilter())+1)%FILTERS.length]);renderCamUI();
+  toast({color:'העמודים הבאים יישמרו כמו המקור',magic:'העמודים הבאים יישמרו משופרים: נייר לבן נקי וצבעים חיים',bw:'העמודים הבאים יישמרו בשחור־לבן'}[defFilter()]);};
 $('#camCrop').onclick=()=>{cam.crop=!cam.crop;ls.set('scan-crop',cam.crop?'1':'0');renderCamUI();
   toast(cam.crop?'כל תמונה תיחתך לפי קצוות הדף':'התמונה תישמר כמו שצולמה, בלי חיתוך');};
 $('#camTorch').onclick=async()=>{if(!cam.track)return;cam.torch=!cam.torch;
@@ -870,7 +976,7 @@ document.querySelector('.cammodes').addEventListener('click',e=>{const b=e.targe
   toast(S.mode==='batch'?'רצף: מצלמים עמוד אחרי עמוד, בלי עצירה':'יחיד: אחרי כל צילום מתקנים חיתוך');});
 $('#camNative').onclick=()=>{$('#camIn').click();};
 $('#camIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const cv=await loadToCanvas(f,3000);
+  try{const cv=await loadToCanvas(f,MAXSRC);
     if(S.retake){const pg=S.retake;S.retake=null;await replaceSrc(pg,cv);closeCam();openCrop(pg);return;}
     const pg=await pageFromCanvas(cv);closeCam();pg.isNew=true;openCrop(pg);}
   catch(_){toast('לא הצלחתי לפתוח את התמונה. נסה שוב.');}};
@@ -889,8 +995,10 @@ async function buildPdf(pages){
     const content='q '+pw+' 0 0 '+ph+' 0 0 cm /Im0 Do Q';
     offs[po]=pos;put(po+' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 '+io+' 0 R >> >> /Contents '+co+' 0 R >>\nendobj\n');
     offs[co]=pos;put(co+' 0 obj\n<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream\nendobj\n');
-    const bytes=new Uint8Array(await pg.blob.arrayBuffer());
-    offs[io]=pos;put(io+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+pg.w+' /Height '+pg.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n');
+    const one=pg.bw,bytes=one?one.d:new Uint8Array(await pg.blob.arrayBuffer());
+    offs[io]=pos;put(io+' 0 obj\n<< /Type /XObject /Subtype /Image '+(one
+      ?'/Width '+one.w+' /Height '+one.h+' /ColorSpace /DeviceGray /BitsPerComponent 1 /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent 1 /Columns '+one.w+' >> /Filter /FlateDecode'
+      :'/Width '+pg.w+' /Height '+pg.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode')+' /Length '+bytes.length+' >>\nstream\n');
     put(bytes);put('\nendstream\nendobj\n');}
   const xref=pos;let x='xref\n0 '+total+'\n0000000000 65535 f \n';
   for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
@@ -924,12 +1032,12 @@ function renderHome(){
   $('#pdfBtn').disabled=!has;
   $('#grid').innerHTML=S.pages.map((p,i)=>`<li>
     <button class="thumb" data-open="${i}" aria-label="ערוך עמוד ${i+1}">${p.url?`<img src="${p.url}" alt="">`:''}${p.busy||p.dirty?'<span class="spin"></span>':''}<span class="pnum">${i+1}</span></button>
-    <div class="pgfoot"><span>${p.blob&&!p.dirty?fmt(p.blob.size):'מעבד…'}</span>
+    <div class="pgfoot"><span>${p.blob&&!p.dirty?fmt(pgBytes(p)):'מעבד…'}</span>
     <span class="mv"><button data-mv="${i}" data-d="-1" aria-label="הזז עמוד ${i+1} קדימה" ${i===0?'disabled':''}>→</button><button data-mv="${i}" data-d="1" aria-label="הזז עמוד ${i+1} אחורה" ${i===S.pages.length-1?'disabled':''}>←</button></span></div></li>`).join('');
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset===S.preset));
   $('#presetNote').textContent=PRESETS[S.preset].note;
   const ready=S.pages.every(p=>p.blob&&!p.dirty);
-  $('#total').textContent=ready?fmt(S.pages.reduce((s,p)=>s+p.blob.size,0)+600*S.pages.length):'מחשב…';}
+  $('#total').textContent=ready?fmt(S.pages.reduce((s,p)=>s+pgBytes(p),0)+600*S.pages.length):'מחשב…';}
 $('#grid').addEventListener('click',e=>{
   const o=e.target.closest('[data-open]');if(o){const pg=S.pages[+o.dataset.open];if(!pg.busy)openEdit(pg);return;}
   const m=e.target.closest('[data-mv]');if(m){const i=+m.dataset.mv,j=i+ +m.dataset.d;if(j<0||j>=S.pages.length)return;
@@ -958,7 +1066,8 @@ $('#installBtn').onclick=async()=>{if(!installEvt)return;installEvt.prompt();try
 (()=>{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
   if(ios&&!standalone){const b=$('#installBtn');b.hidden=false;b.onclick=()=>{location.href='iphone.html';};}})();
-const APP_VER='10';
+const APP_VER='12';
+ls.del('scan-lens');
 if('serviceWorker' in navigator&&location.protocol==='https:'){
   const hadCtl=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl||reloaded)return;reloaded=true;
@@ -1111,9 +1220,9 @@ function localRow(d){
   const st=d.id===S.docId?' · <span class="cur">פתוח עכשיו</span>':'';
   const up=DBX.tok&&d.sig!==sigOf(d)?' · <span class="wait">ממתין להעלאה</span>':'';
   const ex=!DBX.tok&&cleanOn()&&d.id!==S.docId&&daysLeft(d)<=10?' · <span class="exp">יימחק בעוד '+Math.max(1,daysLeft(d))+' ימים</span>':'';
-  return `<li><label class="pick"><input type="checkbox" data-pick="l:${d.id}" aria-label="בחר מסמך"></label><button class="open" data-doc="${d.id}"><span class="lt" data-cover="${d.cover||''}"></span><span style="min-width:0"><span class="ln" data-name="l:${d.id}"></span><span class="ls">${d.ids.length===1?'עמוד אחד':d.ids.length+' עמודים'} · ${fmtDate(d.updated)}${st}${up}${ex}</span></span></button><button class="del" data-del="${d.id}">מחק</button></li>`;}
+  return `<li data-when="${d.updated}"><label class="pick"><input type="checkbox" data-pick="l:${d.id}" aria-label="בחר מסמך"></label><button class="open" data-doc="${d.id}"><span class="lt" data-cover="${d.cover||''}"></span><span style="min-width:0"><span class="ln" data-name="l:${d.id}"></span><span class="ls">${d.ids.length===1?'עמוד אחד':d.ids.length+' עמודים'} · ${fmtDate(d.updated)}${st}${up}${ex}</span></span></button><button class="del" data-del="${d.id}">מחק</button></li>`;}
 function dbxRow(f,i){
-  return `<li><label class="pick"><input type="checkbox" data-pick="d:${i}" aria-label="בחר מסמך"></label><button class="open" data-dl="${i}"><span class="lt ic ${f['.tag']==='folder'?'k-dir':/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name)?'k-img':/\.pdf$/i.test(f.name)?'k-pdf':'k-oth'}"><i></i><em>${f['.tag']==='folder'?'תיקייה':/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name)?'תמונה':/\.pdf$/i.test(f.name)?'PDF':(f.name.split('.').pop()||'').toUpperCase().slice(0,4)}</em></span><span style="min-width:0"><span class="ln" data-name="d:${i}"></span><span class="ls">${f['.tag']==='folder'?'תיקייה':fmtDate(Date.parse(f.server_modified))+' · '+fmt(f.size)}</span></span></button><button class="del" data-ddel="${i}">מחק</button></li>`;}
+  return `<li data-when="${Date.parse(f.server_modified||f.client_modified||'')||''}"><label class="pick"><input type="checkbox" data-pick="d:${i}" aria-label="בחר מסמך"></label><button class="open" data-dl="${i}"><span class="lt ic ${f['.tag']==='folder'?'k-dir':/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name)?'k-img':/\.pdf$/i.test(f.name)?'k-pdf':'k-oth'}"><i></i><em>${f['.tag']==='folder'?'תיקייה':/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name)?'תמונה':/\.pdf$/i.test(f.name)?'PDF':(f.name.split('.').pop()||'').toUpperCase().slice(0,4)}</em></span><span style="min-width:0"><span class="ln" data-name="d:${i}"></span><span class="ls">${f['.tag']==='folder'?'תיקייה':fmtDate(Date.parse(f.server_modified))+' · '+fmt(f.size)}</span></span></button><button class="del" data-ddel="${i}">מחק</button></li>`;}
 async function openLib(keep){
   saveDoc();const list=$('#libList');libUrls.forEach(u=>URL.revokeObjectURL(u));libUrls.length=0;
   renderDbxBox();$('#cleanRow').hidden=!!DBX.tok;
@@ -1126,7 +1235,7 @@ async function openLib(keep){
   else html=local.length?local.map(localRow).join(''):'<li><p class="libempty">עוד אין מסמכים שמורים. כל מסמך שתצלם יופיע כאן.</p></li>';
   list.innerHTML=html;
   list.querySelectorAll('[data-name^="l:"]').forEach(el=>{const d=docs.find(x=>x.id===+el.dataset.name.slice(2));el.textContent=d?d.name:'';});
-  if(!keep)libSel.clear();updateSel();
+  if(!keep){libSel.clear();setQ('');}updateSel();filterLib();
   $('#libBg').hidden=false;
   for(const el of list.querySelectorAll('[data-cover]')){const id=+el.dataset.cover;if(!id)continue;
     const m=await IDB.get('p:'+id);if(m&&m.out){const u=URL.createObjectURL(new Blob([m.out],{type:'image/jpeg'}));libUrls.push(u);el.innerHTML='<img alt="" src="'+u+'">';}}
@@ -1137,12 +1246,49 @@ async function openLib(keep){
     const rows=files.map((f,i)=>f.path_lower===curPath?'':dbxRow(f,i)).join('');
     l.outerHTML=rows||'<li><p class="libempty">עוד אין מסמכים ב־Dropbox.</p></li>';
     list.querySelectorAll('[data-name^="d:"]').forEach(el=>{el.textContent=dbxFiles[+el.dataset.name.slice(2)].name;});
-    updateSel();}}
+    filterLib();updateSel();}}
+/* search: every word must appear in the name or the date; works the same on iPhone and Android */
+const normQ=t=>String(t||'').toLowerCase().replace(/[\u0591-\u05C7]/g,'').replace(/[״"׳'`]/g,'').replace(/[-_./\\,:()]+/g,' ').replace(/\s+/g,' ').trim();
+function dateWords(t){if(!t)return '';const d=new Date(+t);if(isNaN(d))return '';
+  const D=d.getDate(),M=d.getMonth()+1,Y=d.getFullYear(),y=String(Y).slice(2),p=n=>String(n).padStart(2,'0'),mn=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'][M-1];
+  return [D+' '+M+' '+Y,D+' '+M+' '+y,p(D)+' '+p(M)+' '+Y,p(D)+' '+p(M)+' '+y,mn,mn+' '+Y].join(' | ');}
+function setQ(v){$('#libQ').value=v;$('#libQx').hidden=!v;}
+function markName(el,raw,words){el.textContent=raw;if(!words.length)return;
+  /* highlight on the raw name: map each kept character back to its position */
+  const keep=[],flat=[];for(let i=0;i<raw.length;i++){const c=normQ(raw[i])||(/[-_./\\,:()\s]/.test(raw[i])?' ':'');if(!c)continue;
+    if(c===' '&&flat[flat.length-1]===' ')continue;flat.push(c);keep.push(i);}
+  const f=flat.join(''),hit=new Uint8Array(raw.length);
+  for(const w of words){let at=f.indexOf(w);while(at>=0){for(let k=at;k<at+w.length;k++)if(f[k]!==' ')hit[keep[k]]=1;at=f.indexOf(w,at+w.length);}}
+  if(!hit.some(Boolean))return;el.textContent='';let i=0;
+  while(i<raw.length){let j=i;while(j<raw.length&&hit[j]===hit[i])j++;const t=raw.slice(i,j);
+    if(hit[i]){const m=document.createElement('mark');m.textContent=t;el.appendChild(m);}else el.appendChild(document.createTextNode(t));i=j;}}
+function filterLib(){
+  const list=$('#libList'),words=normQ($('#libQ').value).split(' ').filter(Boolean);
+  const rows=[...list.querySelectorAll('li')].filter(li=>li.querySelector('[data-name]'));
+  $('#libSearch').hidden=!rows.length&&!words.length;
+  let shown=0;
+  for(const li of rows){const el=li.querySelector('[data-name]'),k=el.dataset.name,raw=k.startsWith('l:')?((docs.find(x=>x.id===+k.slice(2))||{}).name||''):((dbxFiles[+k.slice(2)]||{}).name||'');
+    const hay=normQ(raw)+' | '+dateWords(li.dataset.when),ok=words.every(w=>hay.includes(w));
+    li.classList.toggle('nomatch',!ok);if(ok)shown++;markName(el,raw,ok?words:[]);}
+  /* hide a section title when nothing under it matches */
+  list.querySelectorAll('li.sec').forEach(sec=>{let n=sec.nextElementSibling,any=false;
+    while(n&&!n.classList.contains('sec')){if(n.querySelector('[data-name]')&&!n.classList.contains('nomatch'))any=true;if(n.id==='dbxLoading')any=true;n=n.nextElementSibling;}
+    sec.classList.toggle('nomatch',!!words.length&&!any);});
+  let nr=$('#libNoRes');
+  if(words.length&&!shown&&!$('#dbxLoading')){if(!nr){nr=document.createElement('li');nr.id='libNoRes';list.appendChild(nr);}
+    nr.innerHTML='<p class="libempty"></p>';nr.firstChild.textContent='לא נמצא מסמך שמתאים ל״'+$('#libQ').value.trim()+'״.';}
+  else if(nr)nr.remove();
+  const all=$('#libAll');if(!all.hidden){const vis=[...list.querySelectorAll('li:not(.nomatch) [data-pick]')];all.hidden=!vis.length;}}
+let qT=0;
+$('#libQ').addEventListener('input',()=>{$('#libQx').hidden=!$('#libQ').value;clearTimeout(qT);qT=setTimeout(()=>{filterLib();updateSel();},120);});
+$('#libQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#libQ').blur();}
+  else if(e.key==='Escape'&&$('#libQ').value){e.preventDefault();e.stopPropagation();setQ('');filterLib();updateSel();}});
+$('#libQx').onclick=()=>{setQ('');filterLib();updateSel();$('#libQ').focus();};
 $('#cleanChk').checked=cleanOn();
 $('#cleanChk').addEventListener('change',()=>{ls.set('scan-clean',$('#cleanChk').checked?'1':'0');
   toast($('#cleanChk').checked?'פינוי אוטומטי פעיל: מסמכים בני יותר מחודשיים יימחקו':'פינוי אוטומטי כבוי: שום מסמך לא יימחק לבד');
   if($('#cleanChk').checked)autoClean();openLib();});
-function closeLib(){$('#libBg').hidden=true;libSel.clear();selPrepared=null;}
+function closeLib(){$('#libBg').hidden=true;libSel.clear();selPrepared=null;setQ('');}
 const libSel=new Set();let selPrepared=null;
 $('#selZip').checked=ls.get('scan-selzip')!=='0';
 $('#selZip').addEventListener('change',()=>ls.set('scan-selzip',$('#selZip').checked?'1':'0'));
@@ -1155,12 +1301,13 @@ function updateSel(){
   $('#selZip').closest('label').hidden=n<2;$('#selDl').textContent=DBX.tok?'הורד לטלפון':'הורד';
   if(!canShareFiles)$('#selShare').hidden=true;
   picks.forEach(c=>{c.checked=libSel.has(c.dataset.pick);c.closest('li').classList.toggle('sel',c.checked);});
-  $('#libAll').hidden=!picks.length;
-  $('#libAll').textContent=n&&n===picks.length?'נקה הכל':'בחר הכל';}
+  const vis=picks.filter(c=>!c.closest('li').classList.contains('nomatch'));
+  $('#libAll').hidden=!vis.length;
+  $('#libAll').textContent=vis.length&&vis.every(c=>libSel.has(c.dataset.pick))?'נקה הכל':'בחר הכל';}
 $('#libList').addEventListener('change',e=>{const c=e.target.closest('[data-pick]');if(!c)return;
   if(c.checked)libSel.add(c.dataset.pick);else libSel.delete(c.dataset.pick);updateSel();});
-$('#libAll').onclick=()=>{const ks=[...document.querySelectorAll('#libList [data-pick]')].map(c=>c.dataset.pick);
-  if(libSel.size===ks.length)libSel.clear();else ks.forEach(k=>libSel.add(k));updateSel();};
+$('#libAll').onclick=()=>{const ks=[...document.querySelectorAll('#libList li:not(.nomatch) [data-pick]')].map(c=>c.dataset.pick);
+  if(ks.length&&ks.every(k=>libSel.has(k)))ks.forEach(k=>libSel.delete(k));else ks.forEach(k=>libSel.add(k));updateSel();};
 $('#selClear').onclick=()=>{libSel.clear();updateSel();};
 let selDelArm=0;
 function resetSelDel(){const b=$('#selDel');b.classList.remove('armed');b.textContent='מחק';selDelArm=0;}
@@ -1181,11 +1328,10 @@ $('#selDel').onclick=async()=>{const n=libSel.size;if(!n)return;const b=$('#selD
   openLib();};
 async function storedPage(id,preset){
   const m=await IDB.get('p:'+id);if(!m)return null;
-  if(m.out&&m.w)return{blob:new Blob([m.out],{type:'image/jpeg'}),w:m.w,h:m.h};
+  if(m.out&&m.w)return{blob:new Blob([m.out],{type:'image/jpeg'}),w:m.w,h:m.h,bw:m.bw||null};
   const s=await IDB.get('s:'+id);if(!s)return null;
-  const P=PRESETS[preset]||PRESETS.std,src=await loadToCanvas(new Blob([s],{type:'image/jpeg'}),99999);
-  let cv=warp(src,m.corners||fullCorners(src,0),P.long);cv=rotate(cv,m.rot||0);cv=applyFilter(cv,m.filter||'magic');
-  return{blob:await toBlob(cv,m.filter==='bw'?P.q-0.1:P.q),w:cv.width,h:cv.height};}
+  const src=await loadToCanvas(new Blob([s],{type:'image/jpeg'}),99999);
+  return renderPage(src,m.corners||fullCorners(src,0),m.rot||0,m.filter||'magic',preset);}
 async function docPdf(d){
   if(d.id===S.docId){await processAllDirty();return S.pages.length?buildPdf(S.pages.slice()):null;}
   const pages=[];for(const id of d.ids){const p=await storedPage(id,d.preset);if(p)pages.push(p);}
@@ -1241,8 +1387,16 @@ const view={item:null,slides:[],idx:0,token:0};
 const IMG_RE=/\.(jpe?g|png|webp|gif)$/i;
 function pdfJpegs(buf){
   const u=new Uint8Array(buf),t=new TextDecoder('latin1').decode(u),re=/\/DCTDecode[^>]*?\/Length\s+(\d+)[^>]*>>\s*stream\r?\n/g,out=[];let m;
-  while((m=re.exec(t))){const st=m.index+m[0].length,len=+m[1];out.push(new Blob([u.slice(st,st+len)],{type:'image/jpeg'}));re.lastIndex=st+len;}
-  return out;}
+  while((m=re.exec(t))){const st=m.index+m[0].length,len=+m[1];out.push({at:st,b:new Blob([u.slice(st,st+len)],{type:'image/jpeg'})});re.lastIndex=st+len;}
+  const r1=/\/Width (\d+) \/Height (\d+) \/ColorSpace \/DeviceGray \/BitsPerComponent 1 \/DecodeParms <<[^>]*>> \/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/g;
+  while((m=r1.exec(t))){const st=m.index+m[0].length,len=+m[3];out.push({at:st,b:pngOf(+m[1],+m[2],u.subarray(st,st+len))});r1.lastIndex=st+len;}
+  return out.sort((a,b)=>a.at-b.at).map(x=>x.b);}
+/* wrap 1-bit scanlines (already zlib-packed, PNG style) as a PNG file so the browser can show them */
+function pngOf(w,h,idat){
+  const chunk=(type,data)=>{const b=new Uint8Array(12+data.length),dv=new DataView(b.buffer);dv.setUint32(0,data.length);
+    for(let i=0;i<4;i++)b[4+i]=type.charCodeAt(i);b.set(data,8);dv.setUint32(8+data.length,crc32(b.subarray(4,8+data.length)));return b;};
+  const hd=new Uint8Array(13),hv=new DataView(hd.buffer);hv.setUint32(0,w);hv.setUint32(4,h);hd[8]=1;
+  return new Blob([new Uint8Array([137,80,78,71,13,10,26,10]),chunk('IHDR',hd),chunk('IDAT',idat),chunk('IEND',new Uint8Array(0))],{type:'image/png'});}
 function clearSlides(){view.slides.forEach(sl=>sl.url&&URL.revokeObjectURL(sl.url));view.slides=[];}
 function buildSlides(n){const body=$('#viewBody');body.innerHTML='';
   for(let i=0;i<n;i++){const fig=document.createElement('figure');fig.dataset.i=i;fig.innerHTML='<span class="spin"></span>';body.appendChild(fig);}}
@@ -1334,12 +1488,12 @@ function updateFmt(){
   const n=cleanName()||'…',np=$('#namesPreview');np.hidden=!multi;
   np.textContent=multi?N+' קבצים: '+partName(n,1,N)+'.'+ext+', '+partName(n,2,N)+'.'+ext+(N>2?' וכן הלאה':'')+(DBX.tok?'. ב־Dropbox הם יישמרו בתיקייה בשם המסמך.':''):'';
   if(DBX.tok&&saveJob.formats){np.hidden=false;if(!multi)np.textContent='גם ב־Dropbox המסמך יישמר כ־'+(ext==='jpg'?'JPG':'PDF')+'.';}}
-$('#fmtSeg').addEventListener('click',e=>{const b=e.target.closest('[data-fmt]');if(!b)return;saveFmt=b.dataset.fmt;ls.set('scan-fmt',saveFmt);updateFmt();scheduleSync(1500);});
+$('#fmtSeg').addEventListener('click',e=>{const b=e.target.closest('[data-fmt]');if(!b)return;saveFmt=b.dataset.fmt;ls.set('scan-fmt',saveFmt);updateFmt();renderHome();scheduleSync(1500);});
 $('#zipChk').addEventListener('change',()=>ls.set('scan-zip',$('#zipChk').checked?'1':'0'));
 $('#saveName').addEventListener('input',updateFmt);
 function recent(){try{return JSON.parse(ls.get('scan-recent-names')||'[]');}catch(_){return [];}}
 function remember(n){ls.set('scan-recent-names',JSON.stringify([n,...recent().filter(x=>x!==n)].slice(0,6)));}
-function renderStyle(){const fs=new Set(S.pages.map(p=>p.filter==='bw'?'bw':'color'));
+function renderStyle(){const fs=new Set(S.pages.map(p=>FILTERS.includes(p.filter)?p.filter:'magic'));
   document.querySelectorAll('#styleSeg [data-st]').forEach(b=>b.setAttribute('aria-pressed',fs.size===1&&fs.has(b.dataset.st)));}
 $('#styleSeg').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;const f=b.dataset.st;ls.set('scan-filter',f);
   S.pages.forEach(p=>{if(p.filter!==f){p.filter=f;p.dirty=true;savePage(p);}});prepared=null;renderStyle();renderHome();processAllDirty();});
@@ -1451,7 +1605,7 @@ function refreshEdit(){const pg=S.editing;if(!pg)return;
   $('#editBusy').classList.toggle('on',!!pg.busy||!!pg.dirty);
   document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.f===pg.filter));
   $('#applyAll').hidden=!(S.pages.length>1&&S.pages.some(p=>p.filter!==pg.filter));
-  $('#editMeta').textContent=pg.blob&&!pg.dirty?pg.w+'×'+pg.h+' פיקסלים, '+fmt(pg.blob.size):'מעבד…';}
+  $('#editMeta').textContent=pg.blob&&!pg.dirty?(pg.bw&&ls.get('scan-fmt')!=='jpgs'?pg.bw.w+'×'+pg.bw.h:pg.w+'×'+pg.h)+' פיקסלים, '+fmt(pgBytes(pg)):'מעבד…';}
 async function reprocess(){const pg=S.editing;pg.dirty=true;savePage(pg);refreshEdit();await processPage(pg);refreshEdit();}
 document.querySelector('.chips').addEventListener('click',e=>{const c=e.target.closest('[data-f]');if(!c||S.editing.busy)return;
   if(S.editing.filter===c.dataset.f)return;S.editing.filter=c.dataset.f;reprocess();});
