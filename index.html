@@ -339,6 +339,10 @@ main{padding-bottom:150px}
 .lib li{border-bottom:0;background:var(--sheet);border-radius:14px;padding:8px 10px;margin:0 0 8px;box-shadow:0 0 0 1px var(--line)}
 .lib li.sel{box-shadow:0 0 0 2px var(--ink);background:color-mix(in srgb,var(--ink) 6%,var(--sheet))}
 .lib li.sec{box-shadow:none;background:none;padding:10px 2px 4px;margin:0}
+#svBg{z-index:38}
+.lib li.sec.crumbs{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.lib li.sec.crumbs bdi{color:var(--text)}
+.lib li.sec.crumbs .linkbtn{padding:2px 4px;font-size:14px}
 .lib li:has(.libempty){box-shadow:none;background:none}
 .lib .lt{width:46px;height:60px;border:0;border-radius:8px;box-shadow:0 0 0 1px var(--line)}
 .lib .lt.ic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:var(--soft);box-shadow:none}
@@ -507,6 +511,17 @@ main{padding-bottom:150px}
   <div class="tools"><div class="row"><button class="btn" id="viewDl">הורד לטלפון</button><button class="btn primary" id="viewShare">שתף</button></div></div>
 </section>
 
+<div class="sheet-bg" id="svBg" hidden>
+  <form class="sheet" id="svForm" role="dialog" aria-modal="true" aria-labelledby="svTitle"><span class="grab" aria-hidden="true"></span>
+    <h2 id="svTitle">מי מצלם בטלפון הזה?</h2>
+    <p class="hint" style="margin-top:0">הסריקות יישמרו ב־Dropbox בתיקייה: תמונות ← תאריך ← השם הזה.</p>
+    <div class="quick" style="margin:10px 0 12px"><button type="button" data-sv="דוד">דוד</button><button type="button" data-sv="עידן">עידן</button></div>
+    <label for="svInput">שם המודד</label>
+    <div class="namefield"><input id="svInput" autocomplete="off" enterkeyhint="done" maxlength="30"></div>
+    <div class="row2"><button type="button" class="btn" id="svCancel">אחר כך</button><button type="submit" class="btn primary">שמור</button></div>
+  </form>
+</div>
+
 <div class="sheet-bg" id="libBg" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="libTitle"><span class="grab" aria-hidden="true"></span>
     <div class="libhead"><h2 id="libTitle">המסמכים שלי</h2><button type="button" class="linkbtn" id="libAll" hidden>בחר הכל</button></div>
@@ -520,7 +535,7 @@ main{padding-bottom:150px}
     <ul class="lib" id="libList"></ul>
     <div class="cleanrow" id="cleanRow"><label class="check"><input type="checkbox" id="cleanChk"> פינוי מקום אוטומטי</label>מסמך שלא נפתח ולא שונה חודשיים נמחק מהטלפון. 10 ימים לפני כן יופיע לידו ״יימחק בעוד…״, כדי שתספיק להוריד אותו.</div>
     <div class="row2" id="libMain"><button type="button" class="btn" id="libClose">סגור</button><button type="button" class="btn primary" id="libNew">מסמך חדש</button></div>
-    <p class="hint" id="verLine" style="text-align:center;font-size:13px;margin-top:10px">גרסה 20 · נשמר ב־Dropbox בתיקייה ״תמונות״</p>
+    <p class="hint" id="verLine" style="text-align:center;font-size:13px;margin-top:10px">גרסה 21 · נשמר ב־Dropbox: תמונות ← תאריך ← מודד</p>
     <div class="selbar" id="selBar" hidden>
       <div class="selinfo"><span id="selCount">נבחרו 0</span><button type="button" class="linkbtn" id="selClear">בטל בחירה</button></div>
       <label class="check" style="margin-top:6px"><input type="checkbox" id="selZip"> בהורדה: ZIP אחד</label>
@@ -596,7 +611,7 @@ async function startup(){
   const cur=await IDB.get('cur'),d=docs.find(x=>x.id===cur);
   if(d)await loadDoc(d);else{restoring=false;saveDoc();}
   renderHome();if(DBX.tok){setSync('');scheduleSync(1500);}else autoClean();
-  if(justConnected)openLib();
+  if(justConnected){openLib();if(!surveyor())setTimeout(()=>askSurveyor(true),400);}
   else if(needReconnect){openLib();toast('השמירה עברה לתיקייה ״תמונות״ ב־Dropbox. לחץ ״חבר ל־Dropbox״ פעם אחת.',7000);}}
 const KEEP_DAYS=60,DAY=864e5;
 function cleanOn(){return ls.get('scan-clean')!=='0';}
@@ -1119,10 +1134,20 @@ async function dbxCall(ep,body,o){o=o||{};
     if(!r.ok){let txt='';try{txt=await r.text();}catch(_){}throw{code:'api',status:r.status,txt};}
     return o.raw?r.blob():r.json();}
   throw{code:'auth'};}
+/* folders: תמונות / DD-MM / surveyor name */
+function surveyor(){return (ls.get('scan-surveyor')||'').trim();}
+function dayName(ts){const d=new Date(+ts||Date.now());return String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function docDir(d){return DBX.root+'/'+dayName(d.id)+'/'+safeName(surveyor());}
+function folderDate(n){const m=String(n).match(/^(\d{1,2})-(\d{1,2})(?:-(\d{2,4}))?$/);if(!m)return 0;
+  const now=new Date();let y=m[3]?+m[3]:now.getFullYear();if(y<100)y+=2000;
+  let t=new Date(y,+m[2]-1,+m[1]).getTime();if(!m[3]&&t>now.getTime()+864e5)t=new Date(y-1,+m[2]-1,+m[1]).getTime();return t;}
+let libDir=null;
+function relDepth(path){const r=DBX.root.toLowerCase();const p=String(path).toLowerCase();if(!p.startsWith(r))return 0;return p.slice(r.length).split('/').filter(Boolean).length;}
 async function dbxList(){
-  let j;try{j=await dbxCall('files/list_folder',{path:DBX.root,recursive:false});}catch(e){if(e&&e.code==='api'&&e.status===409&&/not_found/.test(e.txt||'')){dbxFiles=[];dbxListed=true;return dbxFiles;}throw e;}let all=j.entries;
+  const dir=libDir||DBX.root;
+  let j;try{j=await dbxCall('files/list_folder',{path:dir,recursive:false});}catch(e){if(e&&e.code==='api'&&e.status===409&&/not_found/.test(e.txt||'')){dbxFiles=[];dbxListed=true;return dbxFiles;}throw e;}let all=j.entries;
   while(j.has_more){j=await dbxCall('files/list_folder/continue',{cursor:j.cursor});all=all.concat(j.entries);}
-  const fo=all.filter(e=>e['.tag']==='folder').sort((a,b)=>a.name.localeCompare(b.name,'he'));
+  const fo=all.filter(e=>e['.tag']==='folder').sort((a,b)=>(folderDate(b.name)-folderDate(a.name))||a.name.localeCompare(b.name,'he'));
   const fi=all.filter(e=>e['.tag']==='file').sort((a,b)=>(b.server_modified||'').localeCompare(a.server_modified||''));
   dbxFiles=fo.concat(fi);dbxListed=true;
   return dbxFiles;}
@@ -1130,9 +1155,10 @@ const dbxGet=path=>dbxCall('files/download',null,{content:true,arg:{path},raw:tr
 async function dbxItemFiles(f){
   const typed=(n,b)=>new Blob([b],{type:/\.pdf$/i.test(n)?'application/pdf':/\.jpe?g$/i.test(n)?'image/jpeg':/\.png$/i.test(n)?'image/png':/\.webp$/i.test(n)?'image/webp':/\.gif$/i.test(n)?'image/gif':'application/octet-stream'});
   if(f['.tag']!=='folder')return[{name:f.name,blob:typed(f.name,await dbxGet(f.path_lower))}];
-  let j=await dbxCall('files/list_folder',{path:f.path_lower});let all=j.entries;
+  let j=await dbxCall('files/list_folder',{path:f.path_lower,recursive:true});let all=j.entries;
   while(j.has_more){j=await dbxCall('files/list_folder/continue',{cursor:j.cursor});all=all.concat(j.entries);}
-  const out=[];for(const e of all.filter(e=>e['.tag']==='file').sort((a,b)=>a.name.localeCompare(b.name,'he',{numeric:true})))out.push({name:e.name,blob:typed(e.name,await dbxGet(e.path_lower))});
+  const base=f.path_lower.length+1,rel=e=>e.path_display.slice(base).split('/').join(' - ');
+  const out=[];for(const e of all.filter(e=>e['.tag']==='file').sort((a,b)=>a.path_lower.localeCompare(b.path_lower,'he',{numeric:true})))out.push({name:rel(e),blob:typed(e.name,await dbxGet(e.path_lower))});
   return out;}
 
 /* sync: every document goes up as one PDF; once it is not the open document, the phone copy is removed */
@@ -1147,7 +1173,8 @@ function pendingCount(){return docs.filter(d=>d.ids.length&&d.sig!==sigOf(d)).le
 function setSync(st){syncSt=st;const c=$('#syncChip');
   if(!DBX.tok){c.hidden=true;}
   else{c.hidden=false;c.classList.toggle('err',st==='err');
-    c.textContent=st==='up'?'מעלה ל־Dropbox…':st==='wait'?'ממתין לאינטרנט':st==='err'?'לא הועלה, אנסה שוב':pendingCount()?'ממתין להעלאה':'שמור ב־Dropbox';}
+    c.classList.toggle('err',st==='err'||st==='name');
+    c.textContent=st==='name'?'בחר שם מודד':st==='up'?'מעלה ל־Dropbox…':st==='wait'?'ממתין לאינטרנט':st==='err'?'לא הועלה, אנסה שוב':pendingCount()?'ממתין להעלאה':'שמור ב־Dropbox';}
   if(!$('#libBg').hidden)renderDbxBox();}
 async function docFiles(d,cur,fmt){
   const name=safeName(cur?($('#docName').value.trim()||today()):d.name);
@@ -1167,14 +1194,14 @@ async function uploadDoc(d,cur,sig){
   const fmt=sig.split('|').pop(),out=await docFiles(d,cur,fmt);if(!out)return false;
   const old=d.loc,up=(path,blob,mode)=>dbxCall('files/upload',null,{content:true,blob,arg:{path,mode,autorename:mode==='add',mute:true}});
   if(!out.folder){
-    const f=out.files[0],want=DBX.root+'/'+f.name;let res;
+    const dir=docDir(d),f=out.files[0],want=dir+'/'+f.name;let res;
     if(old&&old.type==='file'&&old.path.toLowerCase()===want.toLowerCase())res=await up(old.path,f.blob,'overwrite');
     else res=await up(want,f.blob,'add');
     d.loc={type:'file',path:res.path_display};}
   else{
     let folder;
-    if(old&&old.type==='folder'&&old.base===out.name)folder=old.path;
-    else{let i=1;folder=DBX.root+'/'+out.name;while(await dbxExists(folder))folder=DBX.root+'/'+out.name+' ('+(++i)+')';}
+    if(old&&old.type==='folder'&&old.base===out.name&&old.path.toLowerCase().startsWith(docDir(d).toLowerCase()+'/'))folder=old.path;
+    else{const dir=docDir(d);let i=1;folder=dir+'/'+out.name;while(await dbxExists(folder))folder=dir+'/'+out.name+' ('+(++i)+')';}
     for(const f of out.files)await up(folder+'/'+f.name,f.blob,'overwrite');
     if(old&&old.type==='folder'&&old.path===folder){
       const keep=new Set(out.files.map(f=>f.name.toLowerCase()));
@@ -1186,6 +1213,7 @@ async function uploadDoc(d,cur,sig){
 async function syncAll(){
   if(!DBX.tok||syncing)return;
   if(!navigator.onLine){setSync('wait');return;}
+  if(!surveyor()){setSync('name');if(docs.some(d=>d.ids.length))askSurveyor(false);return;}
   const busyCur=!$('#camScreen').hidden||!$('#cropScreen').hidden||!$('#editScreen').hidden||S.pages.some(p=>p.dirty||p.busy);
   syncing=true;let n=0,fail=false,removed=0;
   try{
@@ -1206,6 +1234,18 @@ async function syncAll(){
 window.addEventListener('online',()=>scheduleSync(1000));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&DBX.tok)syncAll();});
 
+/* surveyor name: one per phone, asked once */
+let svAsked=false;
+function askSurveyor(force){if(!force&&svAsked)return;if(!force&&(!$('#camScreen').hidden||!$('#saveBg').hidden||!$('#cropScreen').hidden||!$('#editScreen').hidden))return;
+  svAsked=true;$('#svInput').value=surveyor();$('#svBg').hidden=false;setTimeout(()=>$('#svInput').focus(),80);}
+function closeSv(){$('#svBg').hidden=true;}
+document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{$('#svInput').value=b.dataset.sv;});
+$('#svCancel').onclick=closeSv;
+$('#svBg').addEventListener('click',e=>{if(e.target.id==='svBg')closeSv();});
+$('#svForm').onsubmit=e=>{e.preventDefault();const n=$('#svInput').value.trim().replace(/[\\/:*?"<>|]+/g,'').slice(0,30);
+  if(!n){$('#svInput').focus();return;}
+  ls.set('scan-surveyor',n);closeSv();toast('הסריקות יישמרו בתיקייה של '+n,3000);setSync('');scheduleSync(500);if(!$('#libBg').hidden)openLib(true);};
+
 /* ---------- library ---------- */
 const libUrls=[];
 function fmtDate(t){const dt=new Date(t);return dt.getDate()+'.'+(dt.getMonth()+1)+'.'+dt.getFullYear()+' '+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');}
@@ -1213,8 +1253,9 @@ function renderDbxBox(){const b=$('#dbxBox');
   if(!DBX.tok){b.innerHTML='<p>אפשר לשמור את המסמכים ב־Dropbox במקום בטלפון. כל מסמך עולה לתיקייה <b>תמונות</b> ב־Dropbox, והעותק בטלפון נמחק.</p><button type="button" class="btn primary" id="dbxConnect">חבר ל־Dropbox</button>';
     $('#dbxConnect').onclick=dbxConnect;return;}
   const p=pendingCount(),cls=syncSt==='err'||syncSt==='wait'?'err':(syncSt==='up'||p)?'up':'';
-  const txt=syncSt==='up'?'מעלה…':syncSt==='wait'?'אין אינטרנט, אעלה כשיחזור':syncSt==='err'?'ההעלאה נכשלה, אנסה שוב בעוד דקה':p?(p===1?'מסמך אחד ממתין להעלאה':p+' מסמכים ממתינים להעלאה'):'הכל שמור ב־Dropbox';
-  b.innerHTML='<div class="st"><span class="dot '+cls+'"></span><span>מחובר ל־Dropbox · '+txt+'</span><button type="button" class="linkbtn" id="dbxOffBtn">נתק</button></div><small>המסמך הפתוח נשאר בטלפון לעריכה. כשמתחילים מסמך חדש, הקודם נמחק מהטלפון ונשאר רק ב־Dropbox.</small>';
+  const txt=syncSt==='name'?'בחר שם מודד כדי להעלות':syncSt==='up'?'מעלה…':syncSt==='wait'?'אין אינטרנט, אעלה כשיחזור':syncSt==='err'?'ההעלאה נכשלה, אנסה שוב בעוד דקה':p?(p===1?'מסמך אחד ממתין להעלאה':p+' מסמכים ממתינים להעלאה'):'הכל שמור ב־Dropbox';
+  b.innerHTML='<div class="st"><span class="dot '+cls+'"></span><span>מחובר ל־Dropbox · '+txt+'</span><button type="button" class="linkbtn" id="dbxOffBtn">נתק</button></div><div class="st" style="margin-top:8px;font-weight:600"><span>מודד: <b id="svName"></b></span><button type="button" class="linkbtn" id="svChange">שנה</button></div><small>כל מסמך נשמר ב־תמונות ← תאריך ← שם המודד. המסמך הפתוח נשאר בטלפון לעריכה, וכשמתחילים מסמך חדש הקודם נמחק מהטלפון.</small>';
+  $('#svName').textContent=surveyor()||'לא נבחר';$('#svChange').onclick=()=>askSurveyor(true);
   $('#dbxOffBtn').onclick=async()=>{await dbxOff(false);toast('נותק מ־Dropbox. מסמכים חדשים יישמרו בטלפון.');openLib();};}
 function localRow(d){
   const st=d.id===S.docId?' · <span class="cur">פתוח עכשיו</span>':'';
@@ -1222,7 +1263,7 @@ function localRow(d){
   const ex=!DBX.tok&&cleanOn()&&d.id!==S.docId&&daysLeft(d)<=10?' · <span class="exp">יימחק בעוד '+Math.max(1,daysLeft(d))+' ימים</span>':'';
   return `<li data-when="${d.updated}"><label class="pick"><input type="checkbox" data-pick="l:${d.id}" aria-label="בחר מסמך"></label><button class="open" data-doc="${d.id}"><span class="lt" data-cover="${d.cover||''}"></span><span style="min-width:0"><span class="ln" data-name="l:${d.id}"></span><span class="ls">${d.ids.length===1?'עמוד אחד':d.ids.length+' עמודים'} · ${fmtDate(d.updated)}${st}${up}${ex}</span></span></button><button class="del" data-del="${d.id}">מחק</button></li>`;}
 function dbxRow(f,i){
-  return `<li data-when="${Date.parse(f.server_modified||f.client_modified||'')||''}"><label class="pick"><input type="checkbox" data-pick="d:${i}" aria-label="בחר מסמך"></label><button class="open" data-dl="${i}"><span class="lt ic ${f['.tag']==='folder'?'k-dir':/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name)?'k-img':/\.pdf$/i.test(f.name)?'k-pdf':'k-oth'}"><i></i><em>${f['.tag']==='folder'?'תיקייה':/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name)?'תמונה':/\.pdf$/i.test(f.name)?'PDF':(f.name.split('.').pop()||'').toUpperCase().slice(0,4)}</em></span><span style="min-width:0"><span class="ln" data-name="d:${i}"></span><span class="ls">${f['.tag']==='folder'?'תיקייה':fmtDate(Date.parse(f.server_modified))+' · '+fmt(f.size)}</span></span></button><button class="del" data-ddel="${i}">מחק</button></li>`;}
+  return `<li data-when="${Date.parse(f.server_modified||f.client_modified||'')||''}"><label class="pick"><input type="checkbox" data-pick="d:${i}" aria-label="בחר מסמך"></label><button class="open" data-dl="${i}"><span class="lt ic ${f['.tag']==='folder'?'k-dir':/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name)?'k-img':/\.pdf$/i.test(f.name)?'k-pdf':'k-oth'}"><i></i><em>${f['.tag']==='folder'?'תיקייה':/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name)?'תמונה':/\.pdf$/i.test(f.name)?'PDF':(f.name.split('.').pop()||'').toUpperCase().slice(0,4)}</em></span><span style="min-width:0"><span class="ln" data-name="d:${i}"></span><span class="ls">${f['.tag']==='folder'?(relDepth(f.path_lower)===1&&folderDate(f.name)?'תאריך':relDepth(f.path_lower)===2?'מודד':'תיקייה'):fmtDate(Date.parse(f.server_modified))+' · '+fmt(f.size)}</span></span></button><button class="del" data-ddel="${i}">מחק</button></li>`;}
 async function openLib(keep){
   saveDoc();const list=$('#libList');libUrls.forEach(u=>URL.revokeObjectURL(u));libUrls.length=0;
   renderDbxBox();$('#cleanRow').hidden=!!DBX.tok;
@@ -1231,16 +1272,19 @@ async function openLib(keep){
   let html='';
   if(DBX.tok){
     if(local.length)html+='<li class="sec">בטלפון</li>'+local.map(localRow).join('');
-    html+='<li class="sec">ב־Dropbox · תמונות</li><li id="dbxLoading"><p class="libempty">'+(dbxListed?'מעדכן…':'טוען מ־Dropbox…')+'</p></li>';}
+    const crumbs=(libDir||DBX.root).slice(1).split('/');
+    html+='<li class="sec crumbs">'+(libDir&&libDir.toLowerCase()!==DBX.root.toLowerCase()?'<button type="button" class="linkbtn" id="dirUp">→ חזרה</button>':'')+'<span>ב־Dropbox · <bdi id="crumbTxt" dir="rtl"></bdi></span></li><li id="dbxLoading"><p class="libempty">'+(dbxListed?'מעדכן…':'טוען מ־Dropbox…')+'</p></li>';}
   else html=local.length?local.map(localRow).join(''):'<li><p class="libempty">עוד אין מסמכים שמורים. כל מסמך שתצלם יופיע כאן.</p></li>';
   list.innerHTML=html;
+  if($('#crumbTxt'))$('#crumbTxt').textContent=(libDir||DBX.root).slice(1).split('/').map(x=>'\u2067'+x+'\u2069').join(' ← ');
+  if($('#dirUp'))$('#dirUp').onclick=()=>{const p=(libDir||DBX.root).split('/');p.pop();libDir=p.join('/');if(relDepth(libDir)<=0)libDir=null;openLib();};
   list.querySelectorAll('[data-name^="l:"]').forEach(el=>{const d=docs.find(x=>x.id===+el.dataset.name.slice(2));el.textContent=d?d.name:'';});
   if(!keep){libSel.clear();setQ('');}updateSel();filterLib();
   $('#libBg').hidden=false;
   for(const el of list.querySelectorAll('[data-cover]')){const id=+el.dataset.cover;if(!id)continue;
     const m=await IDB.get('p:'+id);if(m&&m.out){const u=URL.createObjectURL(new Blob([m.out],{type:'image/jpeg'}));libUrls.push(u);el.innerHTML='<img alt="" src="'+u+'">';}}
   if(DBX.tok){
-    let files;try{files=await dbxList();}catch(e){const l=$('#dbxLoading');if(l)l.innerHTML='<p class="libempty">'+(e&&e.code==='net'?'אין חיבור לאינטרנט. הרשימה מ־Dropbox תופיע כשיחזור.':'לא הצלחתי לטעון את הרשימה מ־Dropbox.')+'</p>';return;}
+    let files;try{files=await dbxList();}catch(e){if(libDir&&e&&e.code==='api'&&e.status===409){libDir=null;return openLib(keep);}const l=$('#dbxLoading');if(l)l.innerHTML='<p class="libempty">'+(e&&e.code==='net'?'אין חיבור לאינטרנט. הרשימה מ־Dropbox תופיע כשיחזור.':'לא הצלחתי לטעון את הרשימה מ־Dropbox.')+'</p>';return;}
     const l=$('#dbxLoading');if(!l)return;
     const cl=cd&&(cd.loc||(cd.path&&{path:cd.path})),curPath=cl&&cd.sig===sigOf(cd)?cl.path.toLowerCase():'';
     const rows=files.map((f,i)=>f.path_lower===curPath?'':dbxRow(f,i)).join('');
@@ -1369,7 +1413,9 @@ $('#libList').addEventListener('click',async e=>{
   const o=e.target.closest('[data-doc]');
   if(o){const d=docs.find(x=>x.id===+o.dataset.doc);closeLib();if(d&&d.id!==S.docId){await loadDoc(d);toast('נפתח: '+d.name);}return;}
   const g=e.target.closest('[data-dl]');
-  if(g){const f=dbxFiles[+g.dataset.dl];if(f)openViewer(f);return;}
+  if(g){const f=dbxFiles[+g.dataset.dl];if(!f)return;
+    if(f['.tag']==='folder'&&relDepth(f.path_lower)<=2){libDir=f.path_display;libSel.clear();openLib();return;}
+    openViewer(f);return;}
   const dd=e.target.closest('[data-ddel]');
   if(dd){const f=dbxFiles[+dd.dataset.ddel];if(!f||!armed(dd,'d'+f.path_lower))return;
     try{await dbxCall('files/delete_v2',{path:f.path_lower});
