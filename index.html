@@ -193,7 +193,7 @@ main{max-width:860px;margin:0 auto;padding:8px max(18px,env(safe-area-inset-righ
 .lib .lt.pdf{display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--danger)}
 .lib .wait{color:#B7791F;font-weight:700}
 .vwrap{flex:1;min-height:0;position:relative;display:flex}
-.viewer{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;display:flex;flex-direction:row;scroll-snap-type:x mandatory;touch-action:pan-x pan-y pinch-zoom;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
+.viewer{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;display:flex;flex-direction:row;scroll-snap-type:x mandatory;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
 .viewer::-webkit-scrollbar{display:none}
 .viewer figure{flex:0 0 100%;width:100%;max-width:none;height:100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;padding:10px 14px;position:relative}
 .viewer figure img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
@@ -340,6 +340,12 @@ main{padding-bottom:150px}
 .lib li.sel{box-shadow:0 0 0 2px var(--ink);background:color-mix(in srgb,var(--ink) 6%,var(--sheet))}
 .lib li.sec{box-shadow:none;background:none;padding:10px 2px 4px;margin:0}
 #svBg{z-index:38}
+.viewer.zoomed{overflow:hidden;touch-action:none;scroll-snap-type:none}
+.viewer figure img{transform-origin:0 0}
+#editImg{touch-action:none}
+.viewer figure img,#editImg{transform-origin:0 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.zoomtip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .25s}
+.zoomtip.on{opacity:1}
 .lib li.sec.crumbs{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .lib li.sec.crumbs bdi{color:var(--text)}
 .lib li.sec.crumbs .linkbtn{padding:2px 4px;font-size:14px}
@@ -535,7 +541,7 @@ main{padding-bottom:150px}
     <ul class="lib" id="libList"></ul>
     <div class="cleanrow" id="cleanRow"><label class="check"><input type="checkbox" id="cleanChk"> פינוי מקום אוטומטי</label>מסמך שלא נפתח ולא שונה חודשיים נמחק מהטלפון. 10 ימים לפני כן יופיע לידו ״יימחק בעוד…״, כדי שתספיק להוריד אותו.</div>
     <div class="row2" id="libMain"><button type="button" class="btn" id="libClose">סגור</button><button type="button" class="btn primary" id="libNew">מסמך חדש</button></div>
-    <p class="hint" id="verLine" style="text-align:center;font-size:13px;margin-top:10px">גרסה 21 · נשמר ב־Dropbox: תמונות ← תאריך ← מודד</p>
+    <p class="hint" id="verLine" style="text-align:center;font-size:13px;margin-top:10px">גרסה 22 · נשמר ב־Dropbox: תמונות ← תאריך ← מודד</p>
     <div class="selbar" id="selBar" hidden>
       <div class="selinfo"><span id="selCount">נבחרו 0</span><button type="button" class="linkbtn" id="selClear">בטל בחירה</button></div>
       <label class="check" style="margin-top:6px"><input type="checkbox" id="selZip"> בהורדה: ZIP אחד</label>
@@ -1081,7 +1087,7 @@ $('#installBtn').onclick=async()=>{if(!installEvt)return;installEvt.prompt();try
 (()=>{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
   if(ios&&!standalone){const b=$('#installBtn');b.hidden=false;b.onclick=()=>{location.href='iphone.html';};}})();
-const APP_VER='12';
+const APP_VER='13';
 ls.del('scan-lens');
 if('serviceWorker' in navigator&&location.protocol==='https:'){
   const hadCtl=!!navigator.serviceWorker.controller;let reloaded=false;
@@ -1460,7 +1466,7 @@ function slideIndex(){const b=$('#viewBody'),w=b.clientWidth||1;return Math.max(
 function goSlide(i,smooth){const b=$('#viewBody'),f=b.children[i];if(!f)return;
   f.scrollIntoView({behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto',inline:'center',block:'nearest'});
   onSlide(i);}
-function onSlide(i){view.idx=i;const n=view.slides.length,sl=view.slides[i];
+function onSlide(i){if(i!==view.idx)vZoom.reset();view.idx=i;const n=view.slides.length,sl=view.slides[i];
   $('#viewCount').hidden=n<2;$('#viewCount').textContent=(i+1)+' / '+n;
   $('#viewPrev').hidden=$('#viewNext').hidden=n<2;$('#viewPrev').disabled=i<=0;$('#viewNext').disabled=i>=n-1;
   if(view.mode==='list'&&sl)$('#viewTitle').textContent=sl.name;
@@ -1499,7 +1505,50 @@ async function openViewer(f){
     buildSlides(view.slides.length);requestAnimationFrame(()=>goSlide(0,false));}
   catch(e){if(tk!==view.token)return;
     body.innerHTML='<figure><div class="fail">'+(e&&e.code==='net'?'אין חיבור לאינטרנט. התצוגה תעבוד כשהחיבור יחזור.':e&&e.code==='fmt'?'אי אפשר להציג את הקובץ הזה כאן. אפשר להוריד אותו ולפתוח באפליקציה אחרת.':'לא הצלחתי לטעון את המסמך מ־Dropbox.')+'</div></figure>';}}
-function closeViewer(){view.token++;$('#viewScreen').hidden=true;view.item=null;clearSlides();$('#viewBody').innerHTML='';}
+
+/* ---------- pinch to zoom on a page: two fingers zoom, one finger moves a zoomed page, double tap zooms in/out ---------- */
+function makeZoom(surface,findImg,onChange){
+  const z={img:null,s:1,tx:0,ty:0,bx:0,by:0,bw:0,bh:0,g:null,lastTap:0,tapX:0,tapY:0};
+  const MAX=6;
+  function apply(){if(!z.img)return;z.img.style.transform=z.s>1?'translate('+z.tx+'px,'+z.ty+'px) scale('+z.s+')':'';onChange&&onChange(z.s>1);}
+  function base(img){if(z.img!==img){reset();z.img=img;}
+    const r=img.getBoundingClientRect();z.bx=r.left-z.tx;z.by=r.top-z.ty;z.bw=r.width/z.s;z.bh=r.height/z.s;}
+  function clamp(){const sw=z.bw*z.s,sh=z.bh*z.s,vr=surface.getBoundingClientRect();
+    /* smaller than the screen area: keep centered. bigger: may move until its edge meets the edge of the area */
+    if(sw<=vr.width)z.tx=vr.left+vr.width/2-z.bx-sw/2;else z.tx=Math.max(vr.right-z.bx-sw,Math.min(vr.left-z.bx,z.tx));
+    if(sh<=vr.height)z.ty=vr.top+vr.height/2-z.by-sh/2;else z.ty=Math.max(vr.bottom-z.by-sh,Math.min(vr.top-z.by,z.ty));}
+  function zoomAt(px,py,ns){ns=Math.max(1,Math.min(MAX,ns));const cx=(px-z.bx-z.tx)/z.s,cy=(py-z.by-z.ty)/z.s;
+    z.s=ns;z.tx=px-z.bx-cx*ns;z.ty=py-z.by-cy*ns;if(z.s<=1.03){z.s=1;z.tx=z.ty=0;}else clamp();apply();}
+  function reset(){if(z.img)z.img.style.transform='';const was=z.s>1;z.s=1;z.tx=z.ty=0;z.g=null;z.img=null;if(was)onChange&&onChange(false);}
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  const mid=t=>({x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2});
+  surface.addEventListener('touchstart',e=>{const img=findImg(e.target);if(!img){return;}
+    if(e.touches.length===2){e.preventDefault();base(img);const m=mid(e.touches);z.g={k:'pinch',d0:dist(e.touches),s0:z.s,cx:(m.x-z.bx-z.tx)/z.s,cy:(m.y-z.by-z.ty)/z.s};}
+    else if(e.touches.length===1){const t=e.touches[0];
+      if(z.s>1&&z.img===img){e.preventDefault();base(img);z.g={k:'pan',tap:true,x0:t.clientX,y0:t.clientY,tx0:z.tx,ty0:z.ty};}
+      else z.g={k:'tap',x0:t.clientX,y0:t.clientY};}},{passive:false});
+  surface.addEventListener('touchmove',e=>{if(!z.g)return;
+    if(z.g.k==='pinch'&&e.touches.length>=2){e.preventDefault();const m=mid(e.touches),ns=Math.max(1,Math.min(MAX,z.g.s0*dist(e.touches)/z.g.d0));
+      z.s=ns;z.tx=m.x-z.bx-z.g.cx*ns;z.ty=m.y-z.by-z.g.cy*ns;if(ns>1)clamp();apply();}
+    else if(z.g.k==='pan'&&e.touches.length===1){e.preventDefault();const t=e.touches[0];if(Math.hypot(t.clientX-z.g.x0,t.clientY-z.g.y0)>12)z.g.tap=false;z.tx=z.g.tx0+t.clientX-z.g.x0;z.ty=z.g.ty0+t.clientY-z.g.y0;clamp();apply();}
+    else if(z.g.k==='tap'){const t=e.touches[0];if(Math.hypot(t.clientX-z.g.x0,t.clientY-z.g.y0)>12)z.g=null;}},{passive:false});
+  surface.addEventListener('touchend',e=>{if(!z.g)return;const g=z.g;
+    if(g.k==='pinch'){if(e.touches.length===1&&z.s>1){const t=e.touches[0];z.g={k:'pan',x0:t.clientX,y0:t.clientY,tx0:z.tx,ty0:z.ty};}else z.g=null;
+      if(z.s<=1.03){z.s=1;z.tx=z.ty=0;apply();}return;}
+    if(e.touches.length)return;z.g=null;
+    if(g.k==='tap'||g.tap){const img=findImg(e.target),now=Date.now();
+      if(img&&now-z.lastTap<320&&Math.hypot(g.x0-z.tapX,g.y0-z.tapY)<40){e.preventDefault();z.lastTap=0;base(img);
+        if(z.s>1)zoomAt(g.x0,g.y0,1);else zoomAt(g.x0,g.y0,2.5);}
+      else{z.lastTap=now;z.tapX=g.x0;z.tapY=g.y0;}}});
+  surface.addEventListener('touchcancel',()=>{z.g=null;});
+  /* mouse wheel on a computer */
+  surface.addEventListener('wheel',e=>{const img=findImg(e.target);if(!img||!(e.ctrlKey||z.s>1||e.deltaY<0&&e.altKey))return;e.preventDefault();base(img);zoomAt(e.clientX,e.clientY,z.s*Math.exp(-e.deltaY*0.003));},{passive:false});
+  surface.addEventListener('dblclick',e=>{const img=findImg(e.target);if(!img||e.sourceCapabilities&&e.sourceCapabilities.firesTouchEvents)return;base(img);zoomAt(e.clientX,e.clientY,z.s>1?1:2.5);});
+  window.addEventListener('resize',()=>reset());
+  return{reset,get zoomed(){return z.s>1;}};}
+const vZoom=makeZoom($('#viewBody'),t=>t&&t.closest?t.closest('figure')&&t.closest('figure').querySelector('img'):null,on=>$('#viewBody').classList.toggle('zoomed',on));
+const eZoom=makeZoom($('#editImg').parentElement,t=>$('#editImg').src?$('#editImg'):null,null);
+function closeViewer(){vZoom.reset();view.token++;$('#viewScreen').hidden=true;view.item=null;clearSlides();$('#viewBody').innerHTML='';}
 $('#viewClose').onclick=closeViewer;
 async function viewFilesNow(){
   if(view.mode==='list'){const sl=view.slides[view.idx];if(!sl)return[];if(!sl.blob){await loadSlide(view.idx);}return sl.blob?[{name:sl.name,blob:sl.blob}]:[];}
@@ -1646,7 +1695,7 @@ async function openEdit(pg){
   S.editing=pg;$('#editScreen').hidden=false;
   $('#editTitle').textContent='עמוד '+(S.pages.indexOf(pg)+1);
   refreshEdit();if(pg.dirty||!pg.blob){await processPage(pg);refreshEdit();}}
-function refreshEdit(){const pg=S.editing;if(!pg)return;
+function refreshEdit(){const pg=S.editing;if(!pg)return;if(pg.url&&$('#editImg').getAttribute('src')!==pg.url)eZoom.reset();
   if(pg.url)$('#editImg').src=pg.url;
   $('#editBusy').classList.toggle('on',!!pg.busy||!!pg.dirty);
   document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.f===pg.filter));
