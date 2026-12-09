@@ -541,7 +541,7 @@ main{padding-bottom:150px}
     <ul class="lib" id="libList"></ul>
     <div class="cleanrow" id="cleanRow"><label class="check"><input type="checkbox" id="cleanChk"> פינוי מקום אוטומטי</label>מסמך שלא נפתח ולא שונה חודשיים נמחק מהטלפון. 10 ימים לפני כן יופיע לידו ״יימחק בעוד…״, כדי שתספיק להוריד אותו.</div>
     <div class="row2" id="libMain"><button type="button" class="btn" id="libClose">סגור</button><button type="button" class="btn primary" id="libNew">מסמך חדש</button></div>
-    <p class="hint" id="verLine" style="text-align:center;font-size:13px;margin-top:10px">גרסה 23 · נשמר ב־Dropbox: תמונות ← תאריך ← מודד</p>
+    <p class="hint" id="verLine" style="text-align:center;font-size:13px;margin-top:10px">גרסה 24 · נשמר ב־Dropbox: תמונות ← תאריך ← מודד</p>
     <div class="selbar" id="selBar" hidden>
       <div class="selinfo"><span id="selCount">נבחרו 0</span><button type="button" class="linkbtn" id="selClear">בטל בחירה</button></div>
       <label class="check" style="margin-top:6px"><input type="checkbox" id="selZip"> בהורדה: ZIP אחד</label>
@@ -616,6 +616,10 @@ async function startup(){
   if(needReconnect||justConnected){const low=DBX.root.toLowerCase()+'/';docs.forEach(d=>{const l=d.loc||(d.path&&{path:d.path});if(!l||!l.path.toLowerCase().startsWith(low)){d.loc=null;d.path=null;d.sig=null;}});IDB.set('docs',docs);}
   const cur=await IDB.get('cur'),d=docs.find(x=>x.id===cur);
   if(d)await loadDoc(d);else{restoring=false;saveDoc();}
+  /* v24: opened from Sol Calls ("📷 צילום" on a call card) -> a new document already named after the project */
+  const pre=(new URLSearchParams(location.search).get('name')||'').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80);
+  if(new URLSearchParams(location.search).has('name')){history.replaceState(history.state,'',DBX.redirect);
+    if(pre){if(S.pages.length)newDoc();$('#docName').value=pre;saveDoc();toast('מסמך חדש: '+pre,3500);}}
   renderHome();if(DBX.tok){setSync('');scheduleSync(1500);if(!DBX.tok.account)dbxWho();}else{setSync('');autoClean();}
   if(justConnected){openLib();if(!surveyor())setTimeout(()=>askSurveyor(true),400);}
   else if(needReconnect){openLib();toast('השמירה עברה לתיקייה ״תמונות״ ב־Dropbox. לחץ ״חבר ל־Dropbox״ פעם אחת.',7000);}}
